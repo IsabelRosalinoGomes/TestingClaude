@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cat Cuteness Rater</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fef6fb;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: #b5477a;
+    }
+
+    header p {
+      color: #888;
+      margin-top: 6px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    #loadBtn {
+      background: #b5477a;
+      color: white;
+    }
+
+    #loadBtn:hover { background: #9c3568; }
+
+    #clearBtn {
+      background: #e8e8e8;
+      color: #555;
+    }
+
+    #clearBtn:hover { background: #d5d5d5; }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .cat-card {
+      background: white;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      transition: box-shadow 0.2s, transform 0.2s;
+      position: relative;
+    }
+
+    .cat-card:hover {
+      box-shadow: 0 6px 24px rgba(0,0,0,0.13);
+      transform: translateY(-2px);
+    }
+
+    .cat-card.cutest {
+      outline: 3px solid #f5c518;
+      box-shadow: 0 0 0 6px rgba(245, 197, 24, 0.2), 0 6px 24px rgba(0,0,0,0.13);
+    }
+
+    .crown {
+      display: none;
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.8rem;
+      filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4));
+      z-index: 2;
+    }
+
+    .cat-card.cutest .crown { display: block; }
+
+    .cat-img-wrap {
+      width: 100%;
+      height: 220px;
+      overflow: hidden;
+      background: #f0e8ef;
+    }
+
+    .cat-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.3s;
+    }
+
+    .cat-img-wrap img.loading { opacity: 0; }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .stars {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .star {
+      font-size: 1.8rem;
+      cursor: pointer;
+      color: #ddd;
+      transition: color 0.15s, transform 0.15s;
+      line-height: 1;
+    }
+
+    .star:hover,
+    .star.filled { color: #f5c518; }
+
+    .star:hover { transform: scale(1.2); }
+
+    .rating-label {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #aaa;
+      min-height: 18px;
+      margin-bottom: 12px;
+    }
+
+    .select-btn {
+      width: 100%;
+      background: #f0e8ef;
+      color: #b5477a;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+
+    .select-btn:hover { background: #e4d0e0; }
+
+    .cat-card.cutest .select-btn {
+      background: #f5c518;
+      color: #7a5c00;
+    }
+
+    #winner-banner {
+      display: none;
+      text-align: center;
+      background: linear-gradient(135deg, #fff3cd, #ffe082);
+      border: 2px solid #f5c518;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 480px;
+      margin: 0 auto 32px;
+      font-size: 1.1rem;
+      color: #7a5c00;
+      font-weight: 600;
+    }
+
+    #winner-banner span { font-size: 1.5rem; margin-right: 8px; }
+
+    .spinner {
+      display: none;
+      text-align: center;
+      color: #b5477a;
+      margin: 40px 0;
+      font-size: 1.1rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #bbb;
+      margin: 60px 0;
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🐱 Cat Cuteness Rater</h1>
+  <p>Rate each cat from 1 to 5 stars and pick your favourite!</p>
+</header>
+
+<div id="winner-banner">
+  <span>👑</span> Cutest cat selected! Keep rating or load more cats.
+</div>
+
+<div class="controls">
+  <button id="loadBtn" onclick="loadCats()">Load 6 Cats</button>
+  <button id="clearBtn" onclick="clearAll()">Clear All</button>
+</div>
+
+<div class="spinner" id="spinner">Loading adorable cats...</div>
+
+<div class="gallery" id="gallery">
+  <div class="empty-state" id="emptyState">Click "Load 6 Cats" to get started!</div>
+</div>
+
+<script>
+  const LABELS = ['', 'Not my type', 'Pretty cute', 'Very cute!', 'Super cute!!', 'ADORABLE!!!'];
+  let cutest = null;
+
+  async function loadCats() {
+    const btn = document.getElementById('loadBtn');
+    const spinner = document.getElementById('spinner');
+    const emptyState = document.getElementById('emptyState');
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    if (emptyState) emptyState.remove();
+
+    try {
+      const res = await fetch('https://api.thecatapi.com/v1/images/search?limit=6&size=med');
+      if (!res.ok) throw new Error('API error');
+      const cats = await res.json();
+      cats.forEach(cat => addCard(cat.id, cat.url));
+    } catch {
+      // Fallback: use placeholder cat images via cataas
+      const ids = Array.from({length: 6}, (_, i) => `fallback-${Date.now()}-${i}`);
+      ids.forEach((id, i) => {
+        const url = `https://cataas.com/cat?${Date.now()}${i}`;
+        addCard(id, url);
+      });
+    }
+
+    btn.disabled = false;
+    spinner.style.display = 'none';
+  }
+
+  function addCard(id, url) {
+    const gallery = document.getElementById('gallery');
+    const card = document.createElement('div');
+    card.className = 'cat-card';
+    card.dataset.id = id;
+    card.dataset.rating = '0';
+
+    card.innerHTML = `
+      <div class="crown">👑</div>
+      <div class="cat-img-wrap">
+        <img src="${url}" alt="Cat" class="loading" onload="this.classList.remove('loading')" />
+      </div>
+      <div class="card-body">
+        <div class="stars">
+          ${[1,2,3,4,5].map(n => `<span class="star" data-value="${n}" onclick="rate(this)">★</span>`).join('')}
+        </div>
+        <div class="rating-label">Not rated yet</div>
+        <button class="select-btn" onclick="selectCutest(this)">Select as Cutest</button>
+      </div>
+    `;
+
+    gallery.appendChild(card);
+  }
+
+  function rate(starEl) {
+    const card = starEl.closest('.cat-card');
+    const value = parseInt(starEl.dataset.value);
+    card.dataset.rating = value;
+
+    const stars = card.querySelectorAll('.star');
+    stars.forEach(s => {
+      s.classList.toggle('filled', parseInt(s.dataset.value) <= value);
+    });
+
+    card.querySelector('.rating-label').textContent = LABELS[value];
+  }
+
+  function selectCutest(btn) {
+    const card = btn.closest('.cat-card');
+
+    // Deselect previous cutest
+    if (cutest && cutest !== card) {
+      cutest.classList.remove('cutest');
+      cutest.querySelector('.select-btn').textContent = 'Select as Cutest';
+    }
+
+    if (cutest === card) {
+      // Toggle off
+      card.classList.remove('cutest');
+      btn.textContent = 'Select as Cutest';
+      cutest = null;
+      document.getElementById('winner-banner').style.display = 'none';
+    } else {
+      card.classList.add('cutest');
+      btn.textContent = '👑 Cutest!';
+      cutest = card;
+      document.getElementById('winner-banner').style.display = 'block';
+    }
+  }
+
+  function clearAll() {
+    const gallery = document.getElementById('gallery');
+    gallery.innerHTML = '<div class="empty-state" id="emptyState">Click "Load 6 Cats" to get started!</div>';
+    cutest = null;
+    document.getElementById('winner-banner').style.display = 'none';
+  }
+</script>
+
+</body>
+</html>
